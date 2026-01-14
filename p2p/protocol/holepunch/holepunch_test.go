@@ -539,8 +539,12 @@ func TestFailuresOnResponder(t *testing.T) {
 			defer relay.Close()
 
 			time.Sleep(100 * time.Millisecond)
-			// Apparently changing the order of the following two flakiness.
-			// https://github.com/libp2p/go-libp2p/issues/3440
+			// IMPORTANT: require.EventuallyWithT must be called BEFORE Connect() to avoid
+			// race conditions. When called after Connect(), the goroutines spawned by
+			// require.EventuallyWithT may check conditions while async operations
+			// (connection setup, protocol registration) are still in progress, causing
+			// timing-dependent test flakiness. This was fixed in PR #3439 after updating
+			// testify to v1.11. See: https://github.com/libp2p/go-libp2p/issues/3440
 			require.EventuallyWithT(t, func(c *assert.CollectT) {
 				assert.Contains(c, h1.Mux().Protocols(), holepunch.Protocol)
 			}, time.Second, 100*time.Millisecond)
